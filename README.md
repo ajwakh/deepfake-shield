@@ -1,49 +1,34 @@
-# 🛡️ Deepfake Shield
+# DeepFake Shield
 
-Deepfake Shield is a project that helps detect fake (AI-generated or manipulated) images and videos, so people can tell what is real and what is not.
+Checks whether a face in an uploaded image or short video looks manipulated.
 
-## Why this project?
+## Setup
 
-Deepfakes are becoming more realistic and are often used to spread false information, scams, and harassment. Deepfake Shield aims to give people a simple tool to check media before trusting it.
+Requires Node.js 20 or newer. These are the exact commands to install and run the web app:
 
-## Features
-
-- Detect deepfake images
-- Detect deepfake videos
-- Show a result: Real or Fake
-- Simple and easy to use
-
-> Note: This project is under development. Features are being added step by step.
-
-## Getting Started
-
-### Requirements
-
-- Python 3.8 or higher
-- Git
-
-### Installation
-
-```bash
-git clone https://github.com/ajwakh/deepfake-shield.git
-cd deepfake-shield
-pip install -r requirements.txt
+```
+cd web
+npm install
+npm run dev
 ```
 
-### Usage
+Then open http://localhost:5173 in your browser.
 
-```bash
-python main.py
+## Lint
+
+```
+cd web
+npm run lint
 ```
 
-## Project Status
+## Environment variables
 
-🚧 In progress
+Copy `web/.env.example` to `web/.env` and fill in your own values. Never commit `.env`.
 
-## Contributing
+## Repository layout
 
-Suggestions and improvements are welcome. Feel free to open an issue or submit a pull request.
-
-## Author
-
-Made by [ajwakh](https://github.com/ajwakh)
+- `web/` React app (Vite, Tailwind)
+- `api/` FastAPI service and the detection engine
+- `model/` training and evaluation notebooks
+- `database/` schema and seed files
+- `docs/` requirements, contract, diagrams
