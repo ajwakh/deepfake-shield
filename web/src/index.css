@@ -1,1 +1,11 @@
+
 @import "tailwindcss";
+
+@theme {
+  --color-shield-dark: #111827;
+  --color-shield-blue: #2563eb;
+  --color-shield-light: #eff6ff;
+  --color-shield-green: #16a34a;
+  --color-shield-yellow: #eab308;
+  --color-shield-red: #dc2626;
+}
