@@ -1,11 +1,88 @@
-
 @import "tailwindcss";
 
 @theme {
-  --color-shield-dark: #111827;
+  /* Brand colours */
+  --color-shield-dark: #101828;
   --color-shield-blue: #2563eb;
   --color-shield-light: #eff6ff;
   --color-shield-green: #16a34a;
   --color-shield-yellow: #eab308;
   --color-shield-red: #dc2626;
+
+  /* Professional dashboard palette */
+  --color-brand-primary: #2563eb;
+  --color-brand-secondary: #0f172a;
+  --color-brand-background: #f8fafc;
+  --color-brand-surface: #ffffff;
+  --color-brand-muted: #64748b;
+  --color-brand-border: #e2e8f0;
+
+  /* Result colours */
+  --color-result-real: #16a34a;
+  --color-result-uncertain: #d97706;
+  --color-result-fake: #dc2626;
+}
+
+:root {
+  font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont,
+    "Segoe UI", sans-serif;
+
+  color: #0f172a;
+  background-color: #f8fafc;
+
+  font-synthesis: none;
+  text-rendering: optimizeLegibility;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  min-width: 320px;
+  min-height: 100vh;
+  background: #f8fafc;
+}
+
+button,
+input,
+textarea,
+select {
+  font: inherit;
+}
+
+button {
+  cursor: pointer;
+}
+
+a {
+  color: inherit;
+  text-decoration: none;
+}
+
+::selection {
+  background: #dbeafe;
+  color: #1e40af;
+}
+
+/* Smooth scrollbar for dashboard */
+::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+
+::-webkit-scrollbar-track {
+  background: #f1f5f9;
+}
+
+::-webkit-scrollbar-thumb {
+  background: #cbd5e1;
+  border-radius: 10px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: #94a3b8;
 }
