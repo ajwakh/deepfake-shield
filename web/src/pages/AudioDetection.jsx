@@ -1,5 +1,4 @@
-
-import { useEffect, useRef, useState } from "react";
+import { useRef, useState } from "react";
 import { Link } from "react-router";
 import {
   AudioLines,
@@ -13,27 +12,16 @@ import {
   AlertCircle,
   CheckCircle2,
 } from "lucide-react";
+import usePreviewUrl from "../hooks/usePreviewUrl";
 
 function AudioDetection() {
   const [file, setFile] = useState(null);
   const [error, setError] = useState("");
-  const [audioUrl, setAudioUrl] = useState("");
   const [dragging, setDragging] = useState(false);
   const [analyzing, setAnalyzing] = useState(false);
   const [result, setResult] = useState(null);
   const inputRef = useRef(null);
-
-  useEffect(() => {
-    if (!file) {
-      setAudioUrl("");
-      return;
-    }
-
-    const url = URL.createObjectURL(file);
-    setAudioUrl(url);
-
-    return () => URL.revokeObjectURL(url);
-  }, [file]);
+  const audioUrl = usePreviewUrl(file);
 
   function handleFile(selectedFile) {
     setError("");

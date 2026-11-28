@@ -1,257 +1,139 @@
-
+// web/src/pages/RegisterPage.jsx
 import { useState } from "react";
-import { Link } from "react-router";
-import {
-  ShieldCheck,
-  User,
-  Mail,
-  LockKeyhole,
-  Eye,
-  EyeOff,
-  ArrowRight,
-  ScanSearch,
-} from "lucide-react";
+import useForm from "../hooks/useForm";
 
-function Register() {
-  const [name, setName] = useState("");
-  const [email, setEmail] = useState("");
-  const [password, setPassword] = useState("");
-  const [confirmPassword, setConfirmPassword] = useState("");
-  const [showPassword, setShowPassword] = useState(false);
-  const [showConfirmPassword, setShowConfirmPassword] = useState(false);
-  const [error, setError] = useState("");
+function validateRegister(values) {
+  const errors = {};
+  if (values.name.trim().length < 2) {
+    errors.name = "Enter your name (at least 2 characters).";
+  }
+  if (!/^\S+@\S+\.\S+$/.test(values.email)) {
+    errors.email = "Enter a valid email address.";
+  }
+  if (values.password.length < 8) {
+    errors.password = "Password must be at least 8 characters.";
+  }
+  if (values.confirm !== values.password) {
+    errors.confirm = "Passwords do not match.";
+  }
+  return errors;
+}
 
-  function handleRegister(event) {
-    event.preventDefault();
+export default function RegisterPage() {
+  const { values, errors, setErrors, handleChange } = useForm({
+    name: "",
+    email: "",
+    password: "",
+    confirm: "",
+  });
+  const [submitted, setSubmitted] = useState(false);
 
-    if (!name.trim() || !email.trim() || !password || !confirmPassword) {
-      setError("Please fill in all fields.");
+  function handleSubmit(event) {
+    event.preventDefault(); // stop the browser reloading the page
+    const found = validateRegister(values);
+    setErrors(found);
+    if (Object.keys(found).length > 0) {
+      setSubmitted(false);
       return;
     }
-
-    if (password.length < 8) {
-      setError("Password must contain at least 8 characters.");
-      return;
-    }
-
-    if (password !== confirmPassword) {
-      setError("Passwords do not match.");
-      return;
-    }
-
-    setError("");
-
-    alert(
-      "Registration form is working! Backend connection will be added later."
-    );
+    // Week 4: call the API here (through lib/api.js).
+    setSubmitted(true);
   }
 
   return (
-    <div className="flex min-h-[75vh] items-center justify-center bg-[#09090B] px-4 py-10 text-white">
-      <div className="w-full max-w-md">
+    <main className="mx-auto max-w-md p-6">
+      <h1 className="mb-4 text-2xl font-semibold">Create an account</h1>
 
-        {/* Branding */}
-        <div className="mb-7 text-center">
-          <div className="mx-auto mb-4 flex h-16 w-16 items-center justify-center rounded-2xl border border-blue-500/30 bg-blue-500/10">
-            <ShieldCheck size={34} className="text-blue-400" />
-          </div>
-
-          <h1 className="text-3xl font-bold tracking-tight">
-            DeepFake <span className="text-blue-400">Shield</span>
-          </h1>
-
-          <p className="mt-2 text-sm text-zinc-400">
-            AI-Powered Digital Content Security
-          </p>
-        </div>
-
-        {/* Registration Card */}
-        <div className="rounded-2xl border border-zinc-800 bg-[#18181B] p-7 shadow-2xl sm:p-8">
-          <div className="mb-7">
-            <h2 className="text-2xl font-bold text-white">
-              Create Account
-            </h2>
-
-            <p className="mt-2 text-sm text-zinc-400">
-              Join DeepFake Shield and protect digital content.
+      <form onSubmit={handleSubmit} noValidate className="space-y-4">
+        <div>
+          <label htmlFor="name" className="block text-sm font-medium">
+            Name
+          </label>
+          <input
+            id="name"
+            name="name"
+            type="text"
+            value={values.name}
+            onChange={handleChange}
+            className="mt-1 w-full rounded border p-2"
+          />
+          {errors.name && (
+            <p role="alert" className="mt-1 text-sm text-red-600">
+              {errors.name}
             </p>
-          </div>
+          )}
+        </div>
 
-          <form onSubmit={handleRegister}>
+        <div>
+          <label htmlFor="email" className="block text-sm font-medium">
+            Email
+          </label>
+          <input
+            id="email"
+            name="email"
+            type="email"
+            value={values.email}
+            onChange={handleChange}
+            className="mt-1 w-full rounded border p-2"
+          />
+          {errors.email && (
+            <p role="alert" className="mt-1 text-sm text-red-600">
+              {errors.email}
+            </p>
+          )}
+        </div>
 
-            {/* Full Name */}
-            <div className="mb-5">
-              <label
-                htmlFor="name"
-                className="mb-2 block text-sm font-medium text-zinc-300"
-              >
-                Full Name
-              </label>
+        <div>
+          <label htmlFor="password" className="block text-sm font-medium">
+            Password
+          </label>
+          <input
+            id="password"
+            name="password"
+            type="password"
+            value={values.password}
+            onChange={handleChange}
+            className="mt-1 w-full rounded border p-2"
+          />
+          {errors.password && (
+            <p role="alert" className="mt-1 text-sm text-red-600">
+              {errors.password}
+            </p>
+          )}
+        </div>
 
-              <div className="flex items-center gap-3 rounded-xl border border-zinc-700 bg-[#09090B] px-4 transition focus-within:border-blue-500">
-                <User size={19} className="shrink-0 text-zinc-500" />
+        <div>
+          <label htmlFor="confirm" className="block text-sm font-medium">
+            Confirm password
+          </label>
+          <input
+            id="confirm"
+            name="confirm"
+            type="password"
+            value={values.confirm}
+            onChange={handleChange}
+            className="mt-1 w-full rounded border p-2"
+          />
+          {errors.confirm && (
+            <p role="alert" className="mt-1 text-sm text-red-600">
+              {errors.confirm}
+            </p>
+          )}
+        </div>
 
-                <input
-                  id="name"
-                  type="text"
-                  value={name}
-                  onChange={(event) => setName(event.target.value)}
-                  placeholder="Enter your full name"
-                  autoComplete="name"
-                  required
-                  className="w-full bg-transparent py-3.5 text-sm text-white outline-none placeholder:text-zinc-600"
-                />
-              </div>
-            </div>
+        <button
+          type="submit"
+          className="rounded bg-green-600 px-4 py-2 font-medium text-white"
+        >
+          Create account
+        </button>
 
-            {/* Email */}
-            <div className="mb-5">
-              <label
-                htmlFor="email"
-                className="mb-2 block text-sm font-medium text-zinc-300"
-              >
-                Email Address
-              </label>
-
-              <div className="flex items-center gap-3 rounded-xl border border-zinc-700 bg-[#09090B] px-4 transition focus-within:border-blue-500">
-                <Mail size={19} className="shrink-0 text-zinc-500" />
-
-                <input
-                  id="email"
-                  type="email"
-                  value={email}
-                  onChange={(event) => setEmail(event.target.value)}
-                  placeholder="Enter your email"
-                  autoComplete="email"
-                  required
-                  className="w-full bg-transparent py-3.5 text-sm text-white outline-none placeholder:text-zinc-600"
-                />
-              </div>
-            </div>
-
-            {/* Password */}
-            <div className="mb-5">
-              <label
-                htmlFor="password"
-                className="mb-2 block text-sm font-medium text-zinc-300"
-              >
-                Password
-              </label>
-
-              <div className="flex items-center gap-3 rounded-xl border border-zinc-700 bg-[#09090B] px-4 transition focus-within:border-blue-500">
-                <LockKeyhole size={19} className="shrink-0 text-zinc-500" />
-
-                <input
-                  id="password"
-                  type={showPassword ? "text" : "password"}
-                  value={password}
-                  onChange={(event) => setPassword(event.target.value)}
-                  placeholder="Minimum 8 characters"
-                  autoComplete="new-password"
-                  required
-                  className="w-full bg-transparent py-3.5 text-sm text-white outline-none placeholder:text-zinc-600"
-                />
-
-                <button
-                  type="button"
-                  onClick={() => setShowPassword(!showPassword)}
-                  aria-label={showPassword ? "Hide password" : "Show password"}
-                  className="text-zinc-500 transition hover:text-blue-400"
-                >
-                  {showPassword ? <EyeOff size={19} /> : <Eye size={19} />}
-                </button>
-              </div>
-            </div>
-
-            {/* Confirm Password */}
-            <div className="mb-5">
-              <label
-                htmlFor="confirmPassword"
-                className="mb-2 block text-sm font-medium text-zinc-300"
-              >
-                Confirm Password
-              </label>
-
-              <div className="flex items-center gap-3 rounded-xl border border-zinc-700 bg-[#09090B] px-4 transition focus-within:border-blue-500">
-                <LockKeyhole size={19} className="shrink-0 text-zinc-500" />
-
-                <input
-                  id="confirmPassword"
-                  type={showConfirmPassword ? "text" : "password"}
-                  value={confirmPassword}
-                  onChange={(event) => setConfirmPassword(event.target.value)}
-                  placeholder="Enter password again"
-                  autoComplete="new-password"
-                  required
-                  className="w-full bg-transparent py-3.5 text-sm text-white outline-none placeholder:text-zinc-600"
-                />
-
-                <button
-                  type="button"
-                  onClick={() =>
-                    setShowConfirmPassword(!showConfirmPassword)
-                  }
-                  aria-label={
-                    showConfirmPassword
-                      ? "Hide confirm password"
-                      : "Show confirm password"
-                  }
-                  className="text-zinc-500 transition hover:text-blue-400"
-                >
-                  {showConfirmPassword ? (
-                    <EyeOff size={19} />
-                  ) : (
-                    <Eye size={19} />
-                  )}
-                </button>
-              </div>
-            </div>
-
-            {/* Error */}
-            {error && (
-              <p
-                role="alert"
-                className="mb-4 rounded-lg border border-red-500/20 bg-red-500/10 px-3 py-2 text-sm text-red-400"
-              >
-                {error}
-              </p>
-            )}
-
-            {/* Register Button */}
-            <button
-              type="submit"
-              className="flex w-full items-center justify-center gap-2 rounded-xl bg-blue-600 py-3.5 font-semibold text-white transition hover:bg-blue-700"
-            >
-              Create Account
-              <ArrowRight size={19} />
-            </button>
-          </form>
-
-          {/* Login Link */}
-          <p className="mt-7 text-center text-sm text-zinc-400">
-            Already have an account?{" "}
-            <Link
-              to="/login"
-              className="font-semibold text-blue-400 transition hover:text-blue-300"
-            >
-              Login here
-            </Link>
+        {submitted && (
+          <p className="text-sm text-green-700">
+            Looks good. The register request is added in Week 4.
           </p>
-        </div>
-
-        {/* Security Footer */}
-        <div className="mt-6 flex items-center justify-center gap-2 text-xs text-zinc-500">
-          <ScanSearch size={16} className="text-green-400" />
-          Secure Digital Content Protection
-        </div>
-
-        <p className="mt-3 text-center text-xs text-zinc-600">
-          Demo registration only. Real account creation will be connected to
-          the backend later.
-        </p>
-      </div>
-    </div>
+        )}
+      </form>
+    </main>
   );
 }
-
-export default Register;

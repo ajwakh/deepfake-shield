@@ -1,4 +1,3 @@
-
 import { useParams, Link } from "react-router";
 import {
   ShieldCheck,
@@ -12,6 +11,44 @@ import {
   ScanSearch,
   Info,
 } from "lucide-react";
+
+// Helpers live outside the component so they are created once,
+// not on every render.
+const TYPE_ICONS = {
+  Image: Image,
+  Video: Video,
+  Audio: AudioLines,
+};
+
+const TYPE_COLORS = {
+  Image: "text-blue-400 bg-blue-500/10",
+  Video: "text-purple-400 bg-purple-500/10",
+  Audio: "text-orange-400 bg-orange-500/10",
+};
+
+const RESULT_STYLES = {
+  Real: {
+    text: "text-green-400",
+    background: "bg-green-500/10",
+    border: "border-green-500/20",
+    icon: CheckCircle2,
+    title: "No manipulation indicators in this demo result",
+  },
+  "Likely Fake": {
+    text: "text-red-400",
+    background: "bg-red-500/10",
+    border: "border-red-500/20",
+    icon: AlertTriangle,
+    title: "Potential manipulation indicated in this demo result",
+  },
+  Uncertain: {
+    text: "text-yellow-400",
+    background: "bg-yellow-500/10",
+    border: "border-yellow-500/20",
+    icon: Info,
+    title: "The result is uncertain",
+  },
+};
 
 function ScanResult() {
   const { id } = useParams();
@@ -29,51 +66,10 @@ function ScanResult() {
     date: "2026-11-28",
   };
 
-  function getResultStyle(status) {
-    if (status === "Real") {
-      return {
-        text: "text-green-400",
-        background: "bg-green-500/10",
-        border: "border-green-500/20",
-        icon: CheckCircle2,
-        title: "No manipulation indicators in this demo result",
-      };
-    }
-
-    if (status === "Likely Fake") {
-      return {
-        text: "text-red-400",
-        background: "bg-red-500/10",
-        border: "border-red-500/20",
-        icon: AlertTriangle,
-        title: "Potential manipulation indicated in this demo result",
-      };
-    }
-
-    return {
-      text: "text-yellow-400",
-      background: "bg-yellow-500/10",
-      border: "border-yellow-500/20",
-      icon: Info,
-      title: "The result is uncertain",
-    };
-  }
-
-  function getTypeIcon(type) {
-    if (type === "Image") return Image;
-    if (type === "Video") return Video;
-    return AudioLines;
-  }
-
-  function getTypeColor(type) {
-    if (type === "Image") return "text-blue-400 bg-blue-500/10";
-    if (type === "Video") return "text-purple-400 bg-purple-500/10";
-    return "text-orange-400 bg-orange-500/10";
-  }
-
-  const resultStyle = getResultStyle(result.status);
+  const resultStyle = RESULT_STYLES[result.status] ?? RESULT_STYLES.Uncertain;
   const ResultIcon = resultStyle.icon;
-  const TypeIcon = getTypeIcon(result.type);
+  const TypeIcon = TYPE_ICONS[result.type] ?? AudioLines;
+  const typeColor = TYPE_COLORS[result.type] ?? TYPE_COLORS.Audio;
 
   return (
     <div className="mx-auto min-h-screen max-w-4xl bg-[#09090B] text-white">
@@ -149,7 +145,7 @@ function ScanResult() {
               </p>
 
               <div className="flex items-center gap-3">
-                <span className={`rounded-lg p-2 ${getTypeColor(result.type)}`}>
+                <span className={`rounded-lg p-2 ${typeColor}`}>
                   <TypeIcon size={20} />
                 </span>
 
