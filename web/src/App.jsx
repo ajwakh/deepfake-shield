@@ -25,14 +25,18 @@ function App() {
           <Route path="/login" element={<Login />} />
           <Route path="/register" element={<Register />} />
 
-          {/* Protected pages */}
+          {/* Protected pages - login required */}
           <Route element={<ProtectedRoute />}>
             <Route path="/scan" element={<Scan />} />
             <Route path="/video-detection" element={<VideoDetection />} />
             <Route path="/audio-detection" element={<AudioDetection />} />
             <Route path="/history" element={<History />} />
-            <Route path="/admin" element={<Admin />} />
             <Route path="/scans/:id" element={<ScanResult />} />
+          </Route>
+
+          {/* Admin-only page - admin role required */}
+          <Route element={<ProtectedRoute requireAdmin />}>
+            <Route path="/admin" element={<Admin />} />
           </Route>
 
           {/* Not found page */}

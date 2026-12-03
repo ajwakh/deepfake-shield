@@ -1,14 +1,25 @@
+
 import { render, screen } from "@testing-library/react";
-import { describe, it, expect, beforeEach } from "vitest";
+import { describe, it, expect, beforeEach, vi } from "vitest";
 import { MemoryRouter, Routes, Route } from "react-router";
 import ProtectedRoute from "./ProtectedRoute";
+import useAuth from "../hooks/useAuth";
+
+vi.mock("../hooks/useAuth", () => ({
+  default: vi.fn(),
+}));
 
 describe("ProtectedRoute Component", () => {
   beforeEach(() => {
-    localStorage.clear();
+    vi.clearAllMocks();
   });
 
-  it("redirects to login when token is missing", () => {
+  it("redirects to login when user is not authenticated", () => {
+    useAuth.mockReturnValue({
+      isAuthenticated: false,
+      isAdmin: false,
+    });
+
     render(
       <MemoryRouter initialEntries={["/scan"]}>
         <Routes>
@@ -23,8 +34,11 @@ describe("ProtectedRoute Component", () => {
     expect(screen.getByText("Login Page")).toBeInTheDocument();
   });
 
-  it("allows access when token exists", () => {
-    localStorage.setItem("token", "test-token");
+  it("allows access when user is authenticated", () => {
+    useAuth.mockReturnValue({
+      isAuthenticated: true,
+      isAdmin: false,
+    });
 
     render(
       <MemoryRouter initialEntries={["/scan"]}>

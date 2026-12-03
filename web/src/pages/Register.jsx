@@ -1,6 +1,8 @@
-// web/src/pages/RegisterPage.jsx
+// web/src/pages/Register.jsx
 import { useState } from "react";
+import { Link, useNavigate } from "react-router";
 import useForm from "../hooks/useForm";
+import { api } from "../lib/api";
 
 function validateRegister(values) {
   const errors = {};
@@ -10,8 +12,8 @@ function validateRegister(values) {
   if (!/^\S+@\S+\.\S+$/.test(values.email)) {
     errors.email = "Enter a valid email address.";
   }
-  if (values.password.length < 8) {
-    errors.password = "Password must be at least 8 characters.";
+  if (values.password.length < 10) {
+    errors.password = "Password must be at least 10 characters.";
   }
   if (values.confirm !== values.password) {
     errors.confirm = "Passwords do not match.";
@@ -19,26 +21,42 @@ function validateRegister(values) {
   return errors;
 }
 
-export default function RegisterPage() {
+export default function Register() {
   const { values, errors, setErrors, handleChange } = useForm({
     name: "",
     email: "",
     password: "",
     confirm: "",
   });
-  const [submitted, setSubmitted] = useState(false);
+  const [formError, setFormError] = useState("");
+  const [submitting, setSubmitting] = useState(false);
+  const navigate = useNavigate();
 
-  function handleSubmit(event) {
+  async function handleSubmit(event) {
     event.preventDefault(); // stop the browser reloading the page
+    setFormError("");
+
     const found = validateRegister(values);
     setErrors(found);
-    if (Object.keys(found).length > 0) {
-      setSubmitted(false);
-      return;
+    if (Object.keys(found).length > 0) return;
+
+    setSubmitting(true);
+    try {
+      await api.register({
+        name: values.name.trim(),
+        email: values.email,
+        password: values.password,
+      });
+      navigate("/login", { state: { registered: true } });
+    } catch (error) {
+      setFormError(error.message);
+    } finally {
+      setSubmitting(false);
     }
-    // Week 4: call the API here (through lib/api.js).
-    setSubmitted(true);
   }
+
+  const inputClass =
+    "mt-1 w-full rounded border border-zinc-600 bg-white p-2 text-black";
 
   return (
     <main className="mx-auto max-w-md p-6">
@@ -55,10 +73,10 @@ export default function RegisterPage() {
             type="text"
             value={values.name}
             onChange={handleChange}
-            className="mt-1 w-full rounded border p-2"
+            className={inputClass}
           />
           {errors.name && (
-            <p role="alert" className="mt-1 text-sm text-red-600">
+            <p role="alert" className="mt-1 text-sm text-red-500">
               {errors.name}
             </p>
           )}
@@ -74,10 +92,10 @@ export default function RegisterPage() {
             type="email"
             value={values.email}
             onChange={handleChange}
-            className="mt-1 w-full rounded border p-2"
+            className={inputClass}
           />
           {errors.email && (
-            <p role="alert" className="mt-1 text-sm text-red-600">
+            <p role="alert" className="mt-1 text-sm text-red-500">
               {errors.email}
             </p>
           )}
@@ -93,10 +111,10 @@ export default function RegisterPage() {
             type="password"
             value={values.password}
             onChange={handleChange}
-            className="mt-1 w-full rounded border p-2"
+            className={inputClass}
           />
           {errors.password && (
-            <p role="alert" className="mt-1 text-sm text-red-600">
+            <p role="alert" className="mt-1 text-sm text-red-500">
               {errors.password}
             </p>
           )}
@@ -112,27 +130,35 @@ export default function RegisterPage() {
             type="password"
             value={values.confirm}
             onChange={handleChange}
-            className="mt-1 w-full rounded border p-2"
+            className={inputClass}
           />
           {errors.confirm && (
-            <p role="alert" className="mt-1 text-sm text-red-600">
+            <p role="alert" className="mt-1 text-sm text-red-500">
               {errors.confirm}
             </p>
           )}
         </div>
 
-        <button
-          type="submit"
-          className="rounded bg-green-600 px-4 py-2 font-medium text-white"
-        >
-          Create account
-        </button>
-
-        {submitted && (
-          <p className="text-sm text-green-700">
-            Looks good. The register request is added in Week 4.
+        {formError && (
+          <p role="alert" className="text-sm text-red-500">
+            {formError}
           </p>
         )}
+
+        <button
+          type="submit"
+          disabled={submitting}
+          className="rounded bg-green-600 px-4 py-2 font-medium text-white disabled:opacity-60"
+        >
+          {submitting ? "Creating account..." : "Create account"}
+        </button>
+
+        <p className="text-sm text-zinc-400">
+          Already have an account?{" "}
+          <Link to="/login" className="text-green-500 underline">
+            Sign in
+          </Link>
+        </p>
       </form>
     </main>
   );

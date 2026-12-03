@@ -1,6 +1,8 @@
-// web/src/pages/LoginPage.jsx
+// web/src/pages/Login.jsx
 import { useState } from "react";
+import { Link, useLocation, useNavigate } from "react-router";
 import useForm from "../hooks/useForm";
+import useAuth from "../hooks/useAuth";
 
 function validateLogin(values) {
   const errors = {};
@@ -13,28 +15,46 @@ function validateLogin(values) {
   return errors;
 }
 
-export default function LoginPage() {
+export default function Login() {
   const { values, errors, setErrors, handleChange } = useForm({
     email: "",
     password: "",
   });
-  const [submitted, setSubmitted] = useState(false);
+  const [formError, setFormError] = useState("");
+  const [submitting, setSubmitting] = useState(false);
+  const { login } = useAuth();
+  const navigate = useNavigate();
+  const location = useLocation();
 
-  function handleSubmit(event) {
+  async function handleSubmit(event) {
     event.preventDefault(); // stop the browser reloading the page
+    setFormError("");
+
     const found = validateLogin(values);
     setErrors(found);
-    if (Object.keys(found).length > 0) {
-      setSubmitted(false);
-      return;
+    if (Object.keys(found).length > 0) return;
+
+    setSubmitting(true);
+    try {
+      await login(values.email, values.password);
+      // Go back to the page the user wanted, or to the scan page.
+      navigate(location.state?.from ?? "/scan", { replace: true });
+    } catch (error) {
+      setFormError(error.message);
+    } finally {
+      setSubmitting(false);
     }
-    // Week 4: call the API here (through lib/api.js).
-    setSubmitted(true);
   }
 
   return (
     <main className="mx-auto max-w-md p-6">
       <h1 className="mb-4 text-2xl font-semibold">Sign in</h1>
+
+      {location.state?.registered && (
+        <p role="status" className="mb-4 text-sm text-green-500">
+          Account created. Please sign in.
+        </p>
+      )}
 
       <form onSubmit={handleSubmit} noValidate className="space-y-4">
         <div>
@@ -47,10 +67,10 @@ export default function LoginPage() {
             type="email"
             value={values.email}
             onChange={handleChange}
-            className="mt-1 w-full rounded border p-2"
+            className="mt-1 w-full rounded border border-zinc-600 bg-white p-2 text-black"
           />
           {errors.email && (
-            <p role="alert" className="mt-1 text-sm text-red-600">
+            <p role="alert" className="mt-1 text-sm text-red-500">
               {errors.email}
             </p>
           )}
@@ -66,27 +86,35 @@ export default function LoginPage() {
             type="password"
             value={values.password}
             onChange={handleChange}
-            className="mt-1 w-full rounded border p-2"
+            className="mt-1 w-full rounded border border-zinc-600 bg-white p-2 text-black"
           />
           {errors.password && (
-            <p role="alert" className="mt-1 text-sm text-red-600">
+            <p role="alert" className="mt-1 text-sm text-red-500">
               {errors.password}
             </p>
           )}
         </div>
 
-        <button
-          type="submit"
-          className="rounded bg-green-600 px-4 py-2 font-medium text-white"
-        >
-          Sign in
-        </button>
-
-        {submitted && (
-          <p className="text-sm text-green-700">
-            Looks good. The sign-in request is added in Week 4.
+        {formError && (
+          <p role="alert" className="text-sm text-red-500">
+            {formError}
           </p>
         )}
+
+        <button
+          type="submit"
+          disabled={submitting}
+          className="rounded bg-green-600 px-4 py-2 font-medium text-white disabled:opacity-60"
+        >
+          {submitting ? "Signing in..." : "Sign in"}
+        </button>
+
+        <p className="text-sm text-zinc-400">
+          No account yet?{" "}
+          <Link to="/register" className="text-green-500 underline">
+            Create one
+          </Link>
+        </p>
       </form>
     </main>
   );

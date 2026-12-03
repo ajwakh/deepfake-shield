@@ -1,3 +1,4 @@
+
 import { render, screen } from "@testing-library/react";
 import { describe, it, expect } from "vitest";
 import { MemoryRouter } from "react-router";
@@ -14,17 +15,27 @@ describe("Sidebar Component", () => {
     expect(screen.getByText("DeepFake Shield")).toBeInTheDocument();
   });
 
-  it("displays navigation links", () => {
+  it("displays all detection navigation links", () => {
     render(
       <MemoryRouter>
         <Sidebar />
       </MemoryRouter>
     );
 
-    expect(screen.getByRole("link", { name: "Home" })).toBeInTheDocument();
-    expect(screen.getByRole("link", { name: "Scan Image" })).toBeInTheDocument();
-    expect(screen.getByRole("link", { name: "Scan History" })).toBeInTheDocument();
-    expect(screen.getByRole("link", { name: "Login" })).toBeInTheDocument();
-    expect(screen.getByRole("link", { name: "Register" })).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: /Dashboard/i })).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: /Image Detection/i })).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: /Video Detection/i })).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: /Audio Detection/i })).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: /Scan History/i })).toBeInTheDocument();
+  });
+
+  it("displays the system status", () => {
+    render(
+      <MemoryRouter>
+        <Sidebar />
+      </MemoryRouter>
+    );
+
+    expect(screen.getByText("Frontend Demo Mode")).toBeInTheDocument();
   });
 });

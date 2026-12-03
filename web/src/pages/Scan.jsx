@@ -1,4 +1,5 @@
-// web/src/pages/ScanPage.jsx
+// web/src/pages/Scan.jsx
+import { Link } from "react-router";
 import UploadArea from "../components/UploadArea";
 import useScanFlow from "../hooks/useScanFlow";
 
@@ -45,11 +46,19 @@ export default function ScanPage() {
           <h2 className="text-lg font-semibold">
             {LABELS[state.result.label]}
           </h2>
-          <p className="mt-1">Score: {state.result.score}</p>
+          <p className="mt-1">
+            Score: {Math.round(state.result.score * 100)}%
+          </p>
           <p className="mt-1">{state.result.explanation}</p>
           <p className="mt-2 text-sm text-gray-400">
             This result is an estimate, not proof.
           </p>
+          <Link
+            to={`/scans/${state.result.id}`}
+            className="mt-3 inline-block text-sm text-green-500 underline"
+          >
+            View full result
+          </Link>
         </section>
       )}
     </main>
