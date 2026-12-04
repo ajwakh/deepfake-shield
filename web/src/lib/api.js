@@ -61,7 +61,7 @@ async function request(path, options = {}) {
       const data = await response.json();
       detail = data.detail;
     } catch {
-      detail = null;
+      // The error response had no JSON body, so detail stays null.
     }
 
     // A 401 while signed in means the token is invalid or expired.

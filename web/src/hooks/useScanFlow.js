@@ -55,7 +55,6 @@ export default function useScanFlow() {
   useEffect(() => {
     if (state.status !== "analysing") return;
 
-    /* eslint-disable react-hooks/set-state-in-effect */
     if (scan.isError) {
       dispatch({ type: "FAIL", error: scan.error.message });
     } else if (scan.data?.status === "completed") {
@@ -63,7 +62,6 @@ export default function useScanFlow() {
     } else if (scan.data?.status === "failed") {
       dispatch({ type: "FAIL", error: scan.data.error ?? "The scan failed." });
     }
-    /* eslint-enable react-hooks/set-state-in-effect */
   }, [state.status, scan.data, scan.isError, scan.error]);
 
   function start() {

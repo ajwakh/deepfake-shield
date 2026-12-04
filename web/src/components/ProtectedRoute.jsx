@@ -1,37 +1,23 @@
-
+// web/src/components/ProtectedRoute.jsx
+// Route guard used in App.jsx.
+//   <Route element={<ProtectedRoute />}>               signed-in users only
+//   <Route element={<ProtectedRoute requireAdmin />}>  admins only
+// (The API enforces this too. Hiding a page is never the protection.)
 import { Navigate, Outlet, useLocation } from "react-router";
 import useAuth from "../hooks/useAuth";
 
-function ProtectedRoute({ requireAdmin = false }) {
-  const { isAuthenticated, isAdmin, isLoading } = useAuth();
+export default function ProtectedRoute({ requireAdmin = false }) {
+  const { isAuthenticated, user } = useAuth();
   const location = useLocation();
 
-  // Wait until the saved session has been verified.
-  if (isLoading) {
-    return (
-      <div className="flex min-h-screen items-center justify-center bg-[#09090B]">
-        <p className="text-sm text-zinc-400">
-          Verifying your session...
-        </p>
-      </div>
-    );
-  }
-
   if (!isAuthenticated) {
-    return (
-      <Navigate
-        to="/login"
-        replace
-        state={{ from: location.pathname }}
-      />
-    );
+    // Remember the page the visitor wanted, so Login can send them back.
+    return <Navigate to="/login" replace state={{ from: location.pathname }} />;
   }
 
-  if (requireAdmin && !isAdmin) {
-    return <Navigate to="/" replace />;
+  if (requireAdmin && user?.role !== "admin") {
+    return <Navigate to="/scan" replace />;
   }
 
   return <Outlet />;
 }
-
-export default ProtectedRoute;
