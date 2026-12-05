@@ -1,3 +1,21 @@
 node_modules
 dist
 .env
+
+# Python
+.venv/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+
+# Environment secrets
+.env.*
+!.env.example
+
+# Local database files
+*.db
+
+# Private uploaded files
+api/storage/*
+!api/storage/.gitkeep
+api/storage_data/
