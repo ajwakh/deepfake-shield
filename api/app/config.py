@@ -19,6 +19,8 @@ class Settings(BaseSettings):
     supabase_url: str = ""
     supabase_service_key: str = ""
     model_url: str = ""
+    model_dir: str = "models"
+    model_sha256: str = ""
     upload_retention_minutes: int = 60
     scans_per_hour: int = 20
 

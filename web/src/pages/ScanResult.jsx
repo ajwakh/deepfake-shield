@@ -1,293 +1,299 @@
-import { useParams, Link } from "react-router";
+// web/src/pages/ScanResult.jsx
+import { useState } from "react";
+import { Link, useNavigate, useParams } from "react-router";
 import {
-  ShieldCheck,
   AlertTriangle,
-  CheckCircle2,
-  Image,
-  Video,
-  AudioLines,
-  FileSearch,
   ArrowLeft,
-  ScanSearch,
+  AudioLines,
+  Download,
+  FileSearch,
+  Image,
   Info,
+  ScanSearch,
+  ShieldCheck,
+  Trash2,
+  Video,
 } from "lucide-react";
+import FrameChart from "../components/FrameChart";
+import ScanBadge from "../components/ScanBadge";
+import useDownloadReport from "../hooks/useDownloadReport";
+import { useDeleteScan, useScan } from "../hooks/useScans";
+import { formatDateTime, formatScore } from "../lib/format";
 
-// Helpers live outside the component so they are created once,
-// not on every render.
-const TYPE_ICONS = {
-  Image: Image,
-  Video: Video,
-  Audio: AudioLines,
+const TYPE_ICONS = { image: Image, video: Video };
+
+// The bar and the score use the colour of the label.
+const BAR_COLORS = {
+  real: "bg-green-500",
+  uncertain: "bg-yellow-500",
+  likely_fake: "bg-red-500",
 };
 
-const TYPE_COLORS = {
-  Image: "text-blue-400 bg-blue-500/10",
-  Video: "text-purple-400 bg-purple-500/10",
-  Audio: "text-orange-400 bg-orange-500/10",
-};
+function BackLink() {
+  return (
+    <Link
+      to="/history"
+      className="mb-6 inline-flex items-center gap-2 text-sm text-zinc-400 transition hover:text-blue-400"
+    >
+      <ArrowLeft size={18} />
+      Back to Scan History
+    </Link>
+  );
+}
 
-const RESULT_STYLES = {
-  Real: {
-    text: "text-green-400",
-    background: "bg-green-500/10",
-    border: "border-green-500/20",
-    icon: CheckCircle2,
-    title: "No manipulation indicators in this demo result",
-  },
-  "Likely Fake": {
-    text: "text-red-400",
-    background: "bg-red-500/10",
-    border: "border-red-500/20",
-    icon: AlertTriangle,
-    title: "Potential manipulation indicated in this demo result",
-  },
-  Uncertain: {
-    text: "text-yellow-400",
-    background: "bg-yellow-500/10",
-    border: "border-yellow-500/20",
-    icon: Info,
-    title: "The result is uncertain",
-  },
-};
+function Notice({ children, tone = "info" }) {
+  const styles =
+    tone === "error"
+      ? "border-red-500/30 bg-red-500/10 text-red-300"
+      : "border-zinc-800 bg-[#18181B] text-zinc-300";
+  return (
+    <div role={tone === "error" ? "alert" : "status"} className={`rounded-xl border p-5 text-sm ${styles}`}>
+      {children}
+    </div>
+  );
+}
 
-function ScanResult() {
+export default function ScanResult() {
   const { id } = useParams();
+  const navigate = useNavigate();
+  const [confirmingDelete, setConfirmingDelete] = useState(false);
 
-  // Temporary demonstration result.
-  // Real results will come from the AI backend later.
-  const result = {
-    id: id,
-    fileName: "sample_image.jpg",
-    type: "Image",
-    status: "Likely Fake",
-    confidence: 87,
-    explanation:
-      "This is a demonstration result. No AI model has analyzed this file yet. Real analysis will be connected through the backend.",
-    date: "2026-11-28",
-  };
+  // Asks again every 2 seconds while the scan is queued or processing, then stops.
+  const { data: scan, isPending, isError, error } = useScan(id, { poll: true });
+  const download = useDownloadReport();
+  const remove = useDeleteScan();
 
-  const resultStyle = RESULT_STYLES[result.status] ?? RESULT_STYLES.Uncertain;
-  const ResultIcon = resultStyle.icon;
-  const TypeIcon = TYPE_ICONS[result.type] ?? AudioLines;
-  const typeColor = TYPE_COLORS[result.type] ?? TYPE_COLORS.Audio;
+  if (isPending) {
+    return (
+      <div className="mx-auto max-w-4xl">
+        <BackLink />
+        <Notice>Loading the result…</Notice>
+      </div>
+    );
+  }
+
+  if (isError) {
+    return (
+      <div className="mx-auto max-w-4xl">
+        <BackLink />
+        <Notice tone="error">
+          {error.status === 404 ? "This scan was not found. It may have been deleted." : error.message}
+        </Notice>
+      </div>
+    );
+  }
+
+  const TypeIcon = TYPE_ICONS[scan.media_type] ?? AudioLines;
+  const finished = scan.status === "completed";
+  const frames = scan.frames ?? [];
+
+  function handleDelete() {
+    remove.mutate(scan.id, { onSuccess: () => navigate("/history") });
+  }
 
   return (
-    <div className="mx-auto min-h-screen max-w-4xl bg-[#09090B] text-white">
+    <div className="mx-auto max-w-4xl">
+      <BackLink />
 
-      {/* Back Link */}
-      <Link
-        to="/history"
-        className="mb-6 inline-flex items-center gap-2 text-sm text-zinc-400 transition hover:text-blue-400"
-      >
-        <ArrowLeft size={18} />
-        Back to Scan History
-      </Link>
-
-      {/* Page Heading */}
       <div className="mb-8">
         <div className="mb-3 flex items-center gap-2 text-blue-400">
           <ShieldCheck size={22} />
-          <span className="text-sm font-semibold tracking-wider">
-            DETECTION REPORT
-          </span>
+          <span className="text-sm font-semibold tracking-wider">DETECTION REPORT</span>
         </div>
-
-        <h1 className="text-3xl font-bold text-white">
-          Scan Result
-        </h1>
-
-        <p className="mt-2 text-sm text-zinc-400">
-          Analysis report for scan #{id}
-        </p>
+        <h1 className="text-3xl font-bold text-white">Scan Result</h1>
+        <p className="mt-2 break-all text-sm text-zinc-400">Scan {scan.id}</p>
       </div>
 
-      {/* Result Card */}
       <div className="overflow-hidden rounded-2xl border border-zinc-800 bg-[#18181B] shadow-xl">
-
-        {/* Card Header */}
         <div className="flex items-center justify-between border-b border-zinc-800 p-6">
           <div>
-            <h2 className="text-lg font-bold text-white">
-              Analysis Summary
-            </h2>
-
-            <p className="mt-1 text-sm text-zinc-400">
-              Detection report details
-            </p>
+            <h2 className="text-lg font-bold text-white">Analysis Summary</h2>
+            <p className="mt-1 text-sm text-zinc-400">Scanned {formatDateTime(scan.created_at)}</p>
           </div>
-
           <div className="rounded-xl bg-blue-500/10 p-3">
             <ScanSearch size={24} className="text-blue-400" />
           </div>
         </div>
 
         <div className="p-6 sm:p-8">
-
-          {/* File Information */}
+          {/* File */}
           <div className="mb-7 grid grid-cols-1 gap-4 sm:grid-cols-2">
             <div className="rounded-xl border border-zinc-800 bg-[#09090B] p-4">
-              <p className="mb-3 text-xs uppercase tracking-wider text-zinc-500">
-                File Name
-              </p>
-
+              <p className="mb-3 text-xs uppercase tracking-wider text-zinc-500">File Name</p>
               <div className="flex items-center gap-3">
                 <FileSearch size={21} className="text-zinc-400" />
-
-                <span className="break-all text-sm font-semibold text-white">
-                  {result.fileName}
-                </span>
+                <span className="break-all text-sm font-semibold text-white">{scan.original_name}</span>
               </div>
             </div>
-
             <div className="rounded-xl border border-zinc-800 bg-[#09090B] p-4">
-              <p className="mb-3 text-xs uppercase tracking-wider text-zinc-500">
-                Detection Type
-              </p>
-
+              <p className="mb-3 text-xs uppercase tracking-wider text-zinc-500">Type</p>
               <div className="flex items-center gap-3">
-                <span className={`rounded-lg p-2 ${typeColor}`}>
+                <span className="rounded-lg bg-blue-500/10 p-2 text-blue-400">
                   <TypeIcon size={20} />
                 </span>
-
-                <span className="text-sm font-semibold text-white">
-                  {result.type} Detection
-                </span>
+                <span className="text-sm font-semibold capitalize text-white">{scan.media_type}</span>
               </div>
             </div>
           </div>
 
-          {/* Detection Result */}
-          <div className="mb-7">
-            <p className="mb-3 text-sm font-semibold text-zinc-300">
-              Detection Result
-            </p>
-
-            <div className={`flex items-center gap-4 rounded-xl border p-5 ${resultStyle.background} ${resultStyle.border}`}>
-              <ResultIcon size={32} className={resultStyle.text} />
-
-              <div>
-                <h3 className={`text-xl font-bold ${resultStyle.text}`}>
-                  {result.status}
-                </h3>
-
-                <p className="mt-1 text-sm text-zinc-400">
-                  {resultStyle.title}
-                </p>
-              </div>
+          {/* Not finished yet */}
+          {(scan.status === "queued" || scan.status === "processing") && (
+            <div className="mb-7">
+              <Notice>
+                <span className="font-semibold text-white">
+                  {scan.status === "queued" ? "Waiting to start…" : "Analysing…"}
+                </span>{" "}
+                This page updates by itself when the result is ready.
+              </Notice>
             </div>
-          </div>
+          )}
 
-          {/* Confidence Score */}
-          <div className="mb-7 rounded-xl border border-zinc-800 bg-[#09090B] p-5">
-            <div className="mb-4 flex items-center justify-between">
-              <div>
-                <h3 className="font-semibold text-white">
-                  Confidence Score
-                </h3>
+          {scan.status === "failed" && (
+            <div className="mb-7">
+              <Notice tone="error">{scan.error ?? "The scan failed."}</Notice>
+            </div>
+          )}
 
-                <p className="mt-1 text-xs text-zinc-500">
-                  Demonstration value only
-                </p>
+          {/* Result */}
+          {finished && (
+            <>
+              <div className="mb-7">
+                <p className="mb-3 text-sm font-semibold text-zinc-300">Detection Result</p>
+                <div className="flex flex-wrap items-center justify-between gap-4 rounded-xl border border-zinc-800 bg-[#09090B] p-5">
+                  <ScanBadge scan={scan} size="lg" />
+                  <p className="text-sm text-zinc-400">Model {scan.model_version ?? "-"}</p>
+                </div>
               </div>
 
-              <span className="text-2xl font-bold text-blue-400">
-                {result.confidence}%
-              </span>
-            </div>
+              <div className="mb-7 rounded-xl border border-zinc-800 bg-[#09090B] p-5">
+                <div className="mb-4 flex items-center justify-between">
+                  <div>
+                    <h3 className="font-semibold text-white">Score</h3>
+                    <p className="mt-1 text-xs text-zinc-500">0% looks real, 100% looks manipulated</p>
+                  </div>
+                  <span className="text-2xl font-bold text-blue-400">{formatScore(scan.score)}</span>
+                </div>
+                {scan.score !== null && (
+                  <div
+                    className="h-3 w-full overflow-hidden rounded-full bg-zinc-800"
+                    role="progressbar"
+                    aria-label="Score"
+                    aria-valuenow={Math.round(scan.score * 100)}
+                    aria-valuemin="0"
+                    aria-valuemax="100"
+                  >
+                    <div
+                      className={`h-full rounded-full transition-all ${BAR_COLORS[scan.label] ?? "bg-blue-500"}`}
+                      style={{ width: `${Math.round(scan.score * 100)}%` }}
+                    />
+                  </div>
+                )}
+              </div>
 
-            <div
-              className="h-3 w-full overflow-hidden rounded-full bg-zinc-800"
-              role="progressbar"
-              aria-label="Demo confidence score"
-              aria-valuenow={result.confidence}
-              aria-valuemin="0"
-              aria-valuemax="100"
-            >
-              <div
-                className="h-full rounded-full bg-blue-500 transition-all"
-                style={{ width: `${result.confidence}%` }}
-              />
-            </div>
-          </div>
+              <div className="mb-7 rounded-xl border border-blue-500/20 bg-blue-500/5 p-5">
+                <div className="mb-3 flex items-center gap-2">
+                  <Info size={20} className="text-blue-400" />
+                  <h3 className="font-bold text-white">Explanation</h3>
+                </div>
+                <p className="text-sm leading-7 text-zinc-300">{scan.explanation}</p>
+                <dl className="mt-4 grid grid-cols-2 gap-3 text-sm">
+                  <div>
+                    <dt className="text-xs text-zinc-500">Frames analysed</dt>
+                    <dd className="font-semibold text-white">{scan.frames_analysed}</dd>
+                  </div>
+                  <div>
+                    <dt className="text-xs text-zinc-500">Faces found</dt>
+                    <dd className="font-semibold text-white">{scan.faces_found}</dd>
+                  </div>
+                </dl>
+              </div>
 
-          {/* Explanation */}
-          <div className="mb-7 rounded-xl border border-blue-500/20 bg-blue-500/5 p-5">
-            <div className="mb-3 flex items-center gap-2">
-              <Info size={20} className="text-blue-400" />
+              {frames.length > 1 && (
+                <div className="mb-7 rounded-xl border border-zinc-800 bg-[#09090B] p-5">
+                  <h3 className="mb-1 font-semibold text-white">Score per frame</h3>
+                  <p className="mb-4 text-xs text-zinc-500">
+                    Each bar is one frame, left to right in time. A dash means no face was found in that frame.
+                  </p>
+                  <FrameChart frames={frames} />
+                </div>
+              )}
+            </>
+          )}
 
-              <h3 className="font-bold text-white">
-                Detection Explanation
-              </h3>
-            </div>
-
-            <p className="text-sm leading-7 text-zinc-400">
-              {result.explanation}
-            </p>
-          </div>
-
-          {/* Date */}
-          <div className="mb-7">
-            <p className="text-xs text-zinc-500">
-              Scan Date
-            </p>
-
-            <p className="mt-1 text-sm font-medium text-zinc-300">
-              {result.date}
-            </p>
-          </div>
-
-          {/* Disclaimer */}
+          {/* The honesty sentence is always shown */}
           <div className="rounded-xl border border-yellow-500/20 bg-yellow-500/5 p-4">
             <div className="flex items-start gap-3">
-              <AlertTriangle
-                size={20}
-                className="mt-0.5 shrink-0 text-yellow-400"
-              />
-
+              <AlertTriangle size={20} className="mt-0.5 shrink-0 text-yellow-400" />
               <div>
-                <h3 className="text-sm font-semibold text-yellow-400">
-                  Important Notice
-                </h3>
-
-                <p className="mt-1 text-xs leading-6 text-zinc-400">
-                  This is a demonstration report, not a real AI detection.
-                  Detection results are estimates, not proof. AI analysis may
-                  not always be accurate.
+                <h3 className="text-sm font-semibold text-yellow-400">Important Notice</h3>
+                <p className="mt-1 text-sm leading-6 text-zinc-300">
+                  This result is an estimate, not proof.
                 </p>
               </div>
             </div>
           </div>
 
-          {/* Action Buttons */}
+          {/* Actions */}
+          {(download.isError || remove.isError) && (
+            <p role="alert" className="mt-6 text-sm text-red-400">
+              {download.error?.message ?? remove.error?.message}
+            </p>
+          )}
+
           <div className="mt-8 flex flex-col gap-3 sm:flex-row">
+            {finished && (
+              <button
+                type="button"
+                onClick={() => download.mutate(scan.id)}
+                disabled={download.isPending}
+                className="flex flex-1 items-center justify-center gap-2 rounded-xl bg-blue-600 px-5 py-3 font-semibold text-white transition hover:bg-blue-700 disabled:opacity-60"
+              >
+                <Download size={18} />
+                {download.isPending ? "Preparing PDF…" : "Download PDF report"}
+              </button>
+            )}
             <Link
               to="/scan"
-              className="flex flex-1 items-center justify-center gap-2 rounded-xl bg-blue-600 px-5 py-3 font-semibold text-white transition hover:bg-blue-700"
+              className="flex flex-1 items-center justify-center gap-2 rounded-xl border border-zinc-700 px-5 py-3 font-semibold text-zinc-300 transition hover:bg-zinc-800"
             >
               <Image size={18} />
-              Scan Another Image
+              Scan another file
             </Link>
+          </div>
 
-            <Link
-              to="/video-detection"
-              className="flex flex-1 items-center justify-center gap-2 rounded-xl border border-zinc-700 px-5 py-3 font-semibold text-zinc-300 transition hover:bg-zinc-800"
-            >
-              <Video size={18} />
-              Video Detection
-            </Link>
-
-            <Link
-              to="/audio-detection"
-              className="flex flex-1 items-center justify-center gap-2 rounded-xl border border-zinc-700 px-5 py-3 font-semibold text-zinc-300 transition hover:bg-zinc-800"
-            >
-              <AudioLines size={18} />
-              Audio Detection
-            </Link>
+          <div className="mt-6 border-t border-zinc-800 pt-6">
+            {confirmingDelete ? (
+              <div className="flex flex-wrap items-center gap-3">
+                <p className="text-sm text-zinc-300">Delete this scan and its result for good?</p>
+                <button
+                  type="button"
+                  onClick={handleDelete}
+                  disabled={remove.isPending}
+                  className="rounded-lg bg-red-600 px-4 py-2 text-sm font-semibold text-white transition hover:bg-red-700 disabled:opacity-60"
+                >
+                  {remove.isPending ? "Deleting…" : "Yes, delete"}
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setConfirmingDelete(false)}
+                  className="rounded-lg border border-zinc-700 px-4 py-2 text-sm text-zinc-300 transition hover:bg-zinc-800"
+                >
+                  Cancel
+                </button>
+              </div>
+            ) : (
+              <button
+                type="button"
+                onClick={() => setConfirmingDelete(true)}
+                className="inline-flex items-center gap-2 text-sm text-zinc-400 transition hover:text-red-400"
+              >
+                <Trash2 size={16} />
+                Delete this scan
+              </button>
+            )}
           </div>
         </div>
       </div>
     </div>
   );
 }
-
-export default ScanResult;

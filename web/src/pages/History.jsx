@@ -1,324 +1,192 @@
-
+// web/src/pages/History.jsx
 import { useState } from "react";
-import {
-  Search,
-  History as HistoryIcon,
-  Image,
-  Video,
-  AudioLines,
-  Eye,
-  FileSearch,
-  Filter,
-} from "lucide-react";
+import { Link } from "react-router";
+import { AudioLines, Download, Image, Trash2, Video } from "lucide-react";
+import Pagination from "../components/Pagination";
+import ScanBadge from "../components/ScanBadge";
+import useDownloadReport from "../hooks/useDownloadReport";
+import { useDeleteScan, useScans } from "../hooks/useScans";
+import { formatDateTime, formatScore } from "../lib/format";
 
-function History() {
-  // Temporary sample data. Real history will come from the backend later.
-  const scans = [
-    {
-      id: 1,
-      fileName: "image_sample.jpg",
-      type: "Image",
-      result: "Real",
-      date: "2026-11-20",
-    },
-    {
-      id: 2,
-      fileName: "video_sample.mp4",
-      type: "Video",
-      result: "Likely Fake",
-      date: "2026-11-21",
-    },
-    {
-      id: 3,
-      fileName: "photo_sample.png",
-      type: "Image",
-      result: "Uncertain",
-      date: "2026-11-22",
-    },
-    {
-      id: 4,
-      fileName: "voice_sample.mp3",
-      type: "Audio",
-      result: "Uncertain",
-      date: "2026-11-23",
-    },
-  ];
+const PAGE_SIZE = 10;
+const TYPE_ICONS = { image: Image, video: Video };
 
-  const [search, setSearch] = useState("");
-  const [filter, setFilter] = useState("All");
+const FILTERS = [
+  { value: "", text: "All results" },
+  { value: "real", text: "Real" },
+  { value: "uncertain", text: "Uncertain" },
+  { value: "likely_fake", text: "Likely Fake" },
+];
 
-  const filteredScans = scans.filter((scan) => {
-    const matchesSearch = scan.fileName
-      .toLowerCase()
-      .includes(search.toLowerCase());
+export default function History() {
+  const [page, setPage] = useState(1);
+  const [label, setLabel] = useState("");
+  const [confirmId, setConfirmId] = useState(null); // the scan waiting for "Yes, delete"
 
-    const matchesFilter = filter === "All" || scan.type === filter;
-
-    return matchesSearch && matchesFilter;
+  const { data, isPending, isError, error } = useScans({
+    page,
+    pageSize: PAGE_SIZE,
+    label: label || undefined,
   });
+  const download = useDownloadReport();
+  const remove = useDeleteScan();
 
-  function getResultStyle(result) {
-    if (result === "Real") {
-      return "border-green-500/20 bg-green-500/10 text-green-400";
-    }
-
-    if (result === "Likely Fake") {
-      return "border-red-500/20 bg-red-500/10 text-red-400";
-    }
-
-    return "border-yellow-500/20 bg-yellow-500/10 text-yellow-400";
+  function handleFilter(event) {
+    setLabel(event.target.value);
+    setPage(1);
+    setConfirmId(null);
   }
 
-  function getTypeIcon(type) {
-    if (type === "Image") return Image;
-    if (type === "Video") return Video;
-    return AudioLines;
+  function handleDelete(scanId) {
+    remove.mutate(scanId, {
+      onSuccess: () => {
+        setConfirmId(null);
+        // Deleted the last row of a later page: go back one page.
+        if (data.items.length === 1 && page > 1) setPage(page - 1);
+      },
+    });
   }
 
-  function getTypeStyle(type) {
-    if (type === "Image") return "text-blue-400 bg-blue-500/10";
-    if (type === "Video") return "text-purple-400 bg-purple-500/10";
-    return "text-orange-400 bg-orange-500/10";
-  }
-
-  const imageCount = scans.filter((scan) => scan.type === "Image").length;
-  const videoCount = scans.filter((scan) => scan.type === "Video").length;
-  const audioCount = scans.filter((scan) => scan.type === "Audio").length;
+  const iconButton =
+    "inline-flex items-center gap-1.5 rounded-lg border border-zinc-700 px-2.5 py-1.5 text-xs text-zinc-300 transition hover:bg-zinc-800 disabled:cursor-not-allowed disabled:opacity-40";
 
   return (
-    <div className="min-h-screen bg-[#09090B] text-white">
-      {/* Page Heading */}
-      <div className="mb-8">
-        <div className="mb-3 flex items-center gap-2 text-blue-400">
-          <HistoryIcon size={22} />
-          <span className="text-sm font-semibold tracking-wider">
-            SCAN RECORDS
-          </span>
+    <div className="mx-auto max-w-5xl">
+      <div className="mb-6 flex flex-wrap items-end justify-between gap-4">
+        <div>
+          <h1 className="text-3xl font-bold text-white">Scan History</h1>
+          <p className="mt-2 text-sm text-zinc-400">Your scans, newest first.</p>
         </div>
+        <div>
+          <label htmlFor="label-filter" className="mb-1 block text-xs text-zinc-500">
+            Show
+          </label>
+          <select
+            id="label-filter"
+            value={label}
+            onChange={handleFilter}
+            className="rounded-lg border border-zinc-700 bg-zinc-900 px-3 py-2 text-sm text-white"
+          >
+            {FILTERS.map((option) => (
+              <option key={option.value} value={option.value}>
+                {option.text}
+              </option>
+            ))}
+          </select>
+        </div>
+      </div>
 
-        <h1 className="text-3xl font-bold text-white">Scan History</h1>
+      {isPending && <p role="status" className="text-zinc-400">Loading your scans…</p>}
 
-        <p className="mt-2 text-zinc-400">
-          View your previous image, video, and audio analysis records.
+      {isError && (
+        <p role="alert" className="rounded-xl border border-red-500/30 bg-red-500/10 p-4 text-sm text-red-300">
+          {error.message}
         </p>
-      </div>
+      )}
 
-      {/* Summary Cards */}
-      <div className="mb-6 grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
-        {/* Total Scans */}
-        <div className="rounded-xl border border-zinc-800 bg-[#18181B] p-5">
-          <div className="flex items-center justify-between">
-            <p className="text-sm text-zinc-400">Total Scans</p>
-            <FileSearch size={21} className="text-blue-400" />
-          </div>
-          <h2 className="mt-3 text-3xl font-bold text-white">
-            {scans.length}
-          </h2>
-          <p className="mt-1 text-xs text-zinc-500">Sample records</p>
-        </div>
-
-        {/* Image Scans */}
-        <div className="rounded-xl border border-zinc-800 bg-[#18181B] p-5">
-          <div className="flex items-center justify-between">
-            <p className="text-sm text-zinc-400">Image Scans</p>
-            <Image size={21} className="text-blue-400" />
-          </div>
-          <h2 className="mt-3 text-3xl font-bold text-white">
-            {imageCount}
-          </h2>
-          <p className="mt-1 text-xs text-zinc-500">
-            Image analysis records
+      {data && data.items.length === 0 && (
+        <div className="rounded-2xl border border-zinc-800 bg-[#18181B] p-10 text-center">
+          <p className="text-zinc-300">
+            {label ? "No scans with this result." : "You have not scanned anything yet."}
           </p>
+          <Link to="/scan" className="mt-4 inline-block text-sm font-semibold text-blue-400 underline">
+            Scan a file
+          </Link>
         </div>
+      )}
 
-        {/* Video Scans */}
-        <div className="rounded-xl border border-zinc-800 bg-[#18181B] p-5">
-          <div className="flex items-center justify-between">
-            <p className="text-sm text-zinc-400">Video Scans</p>
-            <Video size={21} className="text-purple-400" />
-          </div>
-          <h2 className="mt-3 text-3xl font-bold text-white">
-            {videoCount}
-          </h2>
-          <p className="mt-1 text-xs text-zinc-500">
-            Video analysis records
-          </p>
-        </div>
-
-        {/* Audio Scans */}
-        <div className="rounded-xl border border-zinc-800 bg-[#18181B] p-5">
-          <div className="flex items-center justify-between">
-            <p className="text-sm text-zinc-400">Audio Scans</p>
-            <AudioLines size={21} className="text-orange-400" />
-          </div>
-          <h2 className="mt-3 text-3xl font-bold text-white">
-            {audioCount}
-          </h2>
-          <p className="mt-1 text-xs text-zinc-500">
-            Audio analysis records
-          </p>
-        </div>
-      </div>
-
-      {/* History Table */}
-      <div className="overflow-hidden rounded-2xl border border-zinc-800 bg-[#18181B]">
-        {/* Search and Filters */}
-        <div className="flex flex-col gap-4 border-b border-zinc-800 p-5 md:flex-row md:items-center md:justify-between">
-          <div>
-            <h2 className="text-lg font-bold text-white">
-              Previous Scans
-            </h2>
-            <p className="mt-1 text-sm text-zinc-400">
-              Your recent analysis activity
-            </p>
-          </div>
-
-          <div className="flex flex-col gap-3 sm:flex-row">
-            {/* Search */}
-            <div className="flex items-center gap-2 rounded-xl border border-zinc-700 bg-[#09090B] px-3 py-2.5">
-              <Search size={18} className="text-zinc-500" />
-              <input
-                type="text"
-                value={search}
-                onChange={(event) => setSearch(event.target.value)}
-                placeholder="Search files..."
-                className="w-full bg-transparent text-sm text-white outline-none placeholder:text-zinc-500 sm:w-40"
-                aria-label="Search scan history"
-              />
-            </div>
-
-            {/* Filter */}
-            <div className="flex items-center gap-2 rounded-xl border border-zinc-700 bg-[#09090B] px-3 py-2.5">
-              <Filter size={17} className="text-zinc-500" />
-              <select
-                value={filter}
-                onChange={(event) => setFilter(event.target.value)}
-                aria-label="Filter scans by type"
-                className="bg-transparent text-sm text-white outline-none"
-              >
-                <option value="All" className="bg-zinc-900">
-                  All Types
-                </option>
-                <option value="Image" className="bg-zinc-900">
-                  Image
-                </option>
-                <option value="Video" className="bg-zinc-900">
-                  Video
-                </option>
-                <option value="Audio" className="bg-zinc-900">
-                  Audio
-                </option>
-              </select>
-            </div>
-          </div>
-        </div>
-
-        {/* Scan Records Table */}
-        <div className="overflow-x-auto">
-          <table className="w-full min-w-[650px] text-left">
-            <thead className="bg-[#202024]">
-              <tr className="text-xs uppercase tracking-wider text-zinc-400">
-                <th className="px-5 py-4 font-semibold">File Name</th>
-                <th className="px-5 py-4 font-semibold">Type</th>
-                <th className="px-5 py-4 font-semibold">Result</th>
-                <th className="px-5 py-4 font-semibold">Date</th>
-                <th className="px-5 py-4 font-semibold">Action</th>
-              </tr>
-            </thead>
-
-            <tbody>
-              {filteredScans.map((scan) => {
-                const TypeIcon = getTypeIcon(scan.type);
-
-                return (
-                  <tr
-                    key={scan.id}
-                    className="border-t border-zinc-800 transition hover:bg-zinc-800/40"
-                  >
-                    <td className="px-5 py-4">
-                      <div className="flex items-center gap-3">
-                        <FileSearch
-                          size={19}
-                          className="shrink-0 text-zinc-500"
-                        />
-                        <span className="text-sm font-medium text-white">
-                          {scan.fileName}
-                        </span>
-                      </div>
-                    </td>
-
-                    <td className="px-5 py-4">
-                      <div className="flex items-center gap-2">
-                        <span
-                          className={`rounded-lg p-2 ${getTypeStyle(scan.type)}`}
-                        >
-                          <TypeIcon size={17} />
-                        </span>
-                        <span className="text-sm text-zinc-300">
-                          {scan.type}
-                        </span>
-                      </div>
-                    </td>
-
-                    <td className="px-5 py-4">
-                      <span
-                        className={`rounded-full border px-3 py-1 text-xs font-semibold ${getResultStyle(scan.result)}`}
-                      >
-                        {scan.result}
-                      </span>
-                    </td>
-
-                    <td className="px-5 py-4 text-sm text-zinc-400">
-                      {scan.date}
-                    </td>
-
-                    <td className="px-5 py-4">
-                      <button
-                        type="button"
-                        onClick={() =>
-                          alert(
-                            `Viewing sample scan ${scan.id}. Detailed results will be added later.`
-                          )
-                        }
-                        className="inline-flex items-center gap-2 text-sm font-semibold text-blue-400 transition hover:text-blue-300"
-                      >
-                        <Eye size={17} />
-                        View
-                      </button>
-                    </td>
-                  </tr>
-                );
-              })}
-
-              {filteredScans.length === 0 && (
+      {data && data.items.length > 0 && (
+        <>
+          <div className="overflow-x-auto rounded-2xl border border-zinc-800 bg-[#18181B]">
+            <table className="w-full min-w-[640px] text-left text-sm">
+              <caption className="sr-only">Your scans</caption>
+              <thead className="border-b border-zinc-800 text-xs uppercase tracking-wider text-zinc-500">
                 <tr>
-                  <td
-                    colSpan="5"
-                    className="px-5 py-12 text-center text-sm text-zinc-500"
-                  >
-                    No scan records found.
-                  </td>
+                  <th scope="col" className="px-4 py-3">File</th>
+                  <th scope="col" className="px-4 py-3">Result</th>
+                  <th scope="col" className="px-4 py-3">Score</th>
+                  <th scope="col" className="px-4 py-3">Date</th>
+                  <th scope="col" className="px-4 py-3 text-right">Actions</th>
                 </tr>
-              )}
-            </tbody>
-          </table>
-        </div>
+              </thead>
+              <tbody>
+                {data.items.map((scan) => {
+                  const TypeIcon = TYPE_ICONS[scan.media_type] ?? AudioLines;
+                  const downloading = download.isPending && download.variables === scan.id;
+                  return (
+                    <tr key={scan.id} className="border-b border-zinc-800 last:border-0">
+                      <td className="px-4 py-3">
+                        <Link
+                          to={`/scans/${scan.id}`}
+                          className="inline-flex items-center gap-2 font-medium text-white hover:text-blue-400"
+                        >
+                          <TypeIcon size={16} className="shrink-0 text-zinc-400" />
+                          <span className="break-all">{scan.original_name}</span>
+                        </Link>
+                      </td>
+                      <td className="px-4 py-3">
+                        <ScanBadge scan={scan} />
+                      </td>
+                      <td className="px-4 py-3 text-zinc-300">{formatScore(scan.score)}</td>
+                      <td className="px-4 py-3 text-zinc-400">{formatDateTime(scan.created_at)}</td>
+                      <td className="px-4 py-3">
+                        {confirmId === scan.id ? (
+                          <div className="flex items-center justify-end gap-2">
+                            <span className="text-xs text-zinc-400">Delete?</span>
+                            <button
+                              type="button"
+                              onClick={() => handleDelete(scan.id)}
+                              disabled={remove.isPending}
+                              className="rounded-lg bg-red-600 px-2.5 py-1.5 text-xs font-semibold text-white hover:bg-red-700 disabled:opacity-60"
+                            >
+                              Yes, delete
+                            </button>
+                            <button type="button" onClick={() => setConfirmId(null)} className={iconButton}>
+                              Cancel
+                            </button>
+                          </div>
+                        ) : (
+                          <div className="flex items-center justify-end gap-2">
+                            <button
+                              type="button"
+                              onClick={() => download.mutate(scan.id)}
+                              disabled={scan.status !== "completed" || downloading}
+                              aria-label={`Download PDF report for ${scan.original_name}`}
+                              className={iconButton}
+                            >
+                              <Download size={14} />
+                              {downloading ? "Preparing…" : "PDF"}
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => setConfirmId(scan.id)}
+                              aria-label={`Delete ${scan.original_name}`}
+                              className={`${iconButton} hover:text-red-400`}
+                            >
+                              <Trash2 size={14} />
+                              Delete
+                            </button>
+                          </div>
+                        )}
+                      </td>
+                    </tr>
+                  );
+                })}
+              </tbody>
+            </table>
+          </div>
 
-        {/* Table Footer */}
-        <div className="border-t border-zinc-800 px-5 py-4">
-          <p className="text-xs text-zinc-500">
-            Showing {filteredScans.length} of {scans.length} sample records
-          </p>
-        </div>
-      </div>
+          {(download.isError || remove.isError) && (
+            <p role="alert" className="mt-3 text-sm text-red-400">
+              {download.error?.message ?? remove.error?.message}
+            </p>
+          )}
 
-      {/* Disclaimer */}
-      <p className="mt-6 text-center text-xs text-zinc-500">
-        These are sample records. Real scan history will be connected to the
-        backend later. Detection results are estimates, not proof.
-      </p>
+          <Pagination page={page} pageSize={PAGE_SIZE} total={data.total} onPageChange={setPage} />
+        </>
+      )}
+
+      <p className="mt-6 text-center text-xs text-zinc-500">This result is an estimate, not proof.</p>
     </div>
   );
 }
-
-export default History;

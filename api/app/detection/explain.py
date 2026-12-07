@@ -1,7 +1,7 @@
 """Plain-language explanations built only from evidence, never invented."""
-from app.detection.model import MODEL_IS_PLACEHOLDER
+from app.detection.model import is_placeholder
 
-PLACEHOLDER_NOTE = " This is a demo score: the trained model is added in Week 5."
+PLACEHOLDER_NOTE = " This is a demo score: no trained model is loaded."
 
 
 def _frames(count: int) -> str:
@@ -26,4 +26,4 @@ def build_explanation(
             f"{above_threshold} of them scored above {threshold_fake:g}, "
             f"the highest at {highest:.2f}."
         )
-    return text + (PLACEHOLDER_NOTE if MODEL_IS_PLACEHOLDER else "")
+    return text + (PLACEHOLDER_NOTE if is_placeholder() else "")

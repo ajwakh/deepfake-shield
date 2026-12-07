@@ -173,6 +173,34 @@ const forbidden = () =>
 const scanNotFound = () =>
   HttpResponse.json({ detail: "Scan not found." }, { status: 404 });
 
+
+// A small real PDF (one page of text) for the mock report, so the download can be checked by eye.
+function demoPdf(lines) {
+  const ascii = (text) => String(text).replace(/[^\x20-\x7e]/g, "?").replace(/([\\()])/g, "\\$1");
+  const text = lines
+    .map((line, i) => `${i === 0 ? "" : "0 -26 Td "}(${ascii(line)}) Tj`)
+    .join("\n");
+  const stream = `BT /F1 14 Tf 40 240 Td\n${text}\nET`;
+  const objects = [
+    "<< /Type /Catalog /Pages 2 0 R >>",
+    "<< /Type /Pages /Kids [3 0 R] /Count 1 >>",
+    "<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595 300] /Resources << /Font << /F1 5 0 R >> >> /Contents 4 0 R >>",
+    `<< /Length ${stream.length} >>\nstream\n${stream}\nendstream`,
+    "<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>",
+  ];
+  let pdf = "%PDF-1.4\n";
+  const offsets = [];
+  objects.forEach((body, i) => {
+    offsets.push(pdf.length);
+    pdf += `${i + 1} 0 obj\n${body}\nendobj\n`;
+  });
+  const xref = pdf.length;
+  pdf += `xref\n0 ${objects.length + 1}\n0000000000 65535 f \n`;
+  pdf += offsets.map((o) => `${String(o).padStart(10, "0")} 00000 n \n`).join("");
+  pdf += `trailer\n<< /Size ${objects.length + 1} /Root 1 0 R >>\nstartxref\n${xref}\n%%EOF`;
+  return pdf;
+}
+
 function findOwnScan(user, id) {
   return scans.find((r) => r.data.id === id && r.ownerId === user.id);
 }
@@ -332,11 +360,14 @@ export const handlers = [
       );
     }
 
-    const pdf =
-      "%PDF-1.1\n1 0 obj<</Type/Catalog/Pages 2 0 R>>endobj\n" +
-      "2 0 obj<</Type/Pages/Kids[3 0 R]/Count 1>>endobj\n" +
-      "3 0 obj<</Type/Page/Parent 2 0 R/MediaBox[0 0 300 100]>>endobj\n" +
-      "trailer<</Root 1 0 R>>\n%%EOF";
+    const result = record.data;
+    const pdf = demoPdf([
+      "DeepFake Shield report (demo mode)",
+      `File: ${result.original_name}`,
+      `Result: ${result.label} (score ${Math.round(result.score * 100)}%)`,
+      "This is a sample PDF from the mock API.",
+      "This result is an estimate, not proof.",
+    ]);
     return new HttpResponse(pdf, {
       headers: {
         "Content-Type": "application/pdf",

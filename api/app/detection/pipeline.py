@@ -6,7 +6,7 @@ from pathlib import Path
 from app.detection.explain import build_explanation
 from app.detection.faces import crop_largest_face
 from app.detection.frames import read_image_frames, sample_video_frames
-from app.detection.model import score_face
+from app.detection.model import score_faces
 
 
 @dataclass
@@ -38,13 +38,16 @@ def label_for(score: float, threshold_real: float, threshold_fake: float) -> str
 def analyse(path: Path, media_type: str, threshold_real: float, threshold_fake: float) -> AnalysisResult:
     raw_frames = read_image_frames(path) if media_type == "image" else sample_video_frames(path)
 
+    # Find the largest face in every frame, then score all the face crops with the model.
+    crops = [crop_largest_face(pixels) for _, _, pixels in raw_frames]
+    face_scores = iter(score_faces([crop for crop in crops if crop is not None]))
+
     frames: list[FrameResult] = []
-    for index, time_ms, pixels in raw_frames:
-        crop = crop_largest_face(pixels)
+    for (index, time_ms, _), crop in zip(raw_frames, crops):
         if crop is None:
             frames.append(FrameResult(index, time_ms, False, None))
         else:
-            frames.append(FrameResult(index, time_ms, True, round(score_face(crop), 4)))
+            frames.append(FrameResult(index, time_ms, True, round(next(face_scores), 4)))
 
     scores = sorted((f.score for f in frames if f.score is not None), reverse=True)
     faces_found = len(scores)

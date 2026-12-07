@@ -11,6 +11,7 @@ from sqlalchemy import select
 from app.cleanup import sweep_forever
 from app.config import get_settings
 from app.db import SessionLocal, engine
+from app.detection.model import load_model
 from app.models import Base, ModelVersion
 from app.routers import admin, auth, scans
 
@@ -20,6 +21,7 @@ settings = get_settings()
 @asynccontextmanager
 async def lifespan(_app: FastAPI):
     Base.metadata.create_all(engine)  # does nothing for tables that already exist
+    await asyncio.to_thread(load_model)  # download model.onnx from MODEL_URL if needed
     sweeper = asyncio.create_task(sweep_forever())
     try:
         yield

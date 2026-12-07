@@ -234,12 +234,6 @@ def test_delete_scan(client, make_user, jpeg_bytes):
     assert client.get(f"/api/scans/{scan_id}", headers=headers).status_code == 404
 
 
-def test_report_route_exists(client, make_user, jpeg_bytes):
-    headers, _, _ = make_user()
-    scan_id = upload(client, headers, jpeg_bytes).json()["id"]
-    assert client.get(f"/api/scans/{scan_id}/report", headers=headers).status_code == 501  # built in Week 5
-
-
 # ---------------- privacy sweep ----------------
 
 def test_sweep_deletes_originals_older_than_retention(client, make_user, jpeg_bytes, storage_files):

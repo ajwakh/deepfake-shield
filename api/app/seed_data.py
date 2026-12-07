@@ -21,14 +21,14 @@ MODEL_VERSION = {
     "architecture": "EfficientNet-B0",
     "threshold_real": 0.35,
     "threshold_fake": 0.65,
-    "metric_accuracy": 0.9100,
-    "metric_precision": 0.9000,
-    "metric_recall": 0.9200,
-    "metric_f1": 0.9100,
-    "metric_auc": 0.9600,
+    "metric_accuracy": None,
+    "metric_precision": None,
+    "metric_recall": None,
+    "metric_f1": None,
+    "metric_auc": None,
     "is_active": True,
     "released_at": datetime(2026, 11, 1, 9, 0, 0),
-    "notes": "Demo model version used by the seed data.",
+    "notes": "Demo row. After training, run: python -m scripts.register_model (it fills in the measured metrics).",
 }
 
 # (public id, file name, media type, typical frame score, no-face frame index or None, created at)

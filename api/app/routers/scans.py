@@ -3,7 +3,7 @@ import os
 from datetime import timedelta
 from uuid import uuid4
 
-from fastapi import APIRouter, BackgroundTasks, Depends, HTTPException, Query, UploadFile
+from fastapi import APIRouter, BackgroundTasks, Depends, HTTPException, Query, Response, UploadFile
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
@@ -11,7 +11,8 @@ from app.config import get_settings
 from app.db import get_db
 from app.detection.frames import decode_image_bytes, inspect_video
 from app.jobs import process_scan
-from app.models import Scan, User, utcnow
+from app.models import Report, Scan, User, utcnow
+from app.reports import build_report
 from app.schemas import Page, ScanDetailOut, ScanOut, scan_out
 from app.security import get_current_user
 from app.storage import get_storage
@@ -167,5 +168,12 @@ def get_report(scan_id: str, user: User = Depends(get_current_user), db: Session
         raise HTTPException(
             status_code=409, detail="The report is available once the scan has completed."
         )
-    # The PDF itself (ReportLab) is built in Week 5.
-    raise HTTPException(status_code=501, detail="PDF reports are added in Week 5.")
+
+    pdf = build_report(scan)  # generated on request, not stored
+    db.add(Report(scan_id=scan.id, user_id=user.id))  # one row per download
+    db.commit()
+    return Response(
+        content=pdf,
+        media_type="application/pdf",
+        headers={"Content-Disposition": f'attachment; filename="deepfake-shield-report-{scan.public_id}.pdf"'},
+    )
