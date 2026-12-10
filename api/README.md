@@ -55,5 +55,4 @@ Without a model file the API runs with a clearly marked demo scorer.
 
 ## Notes
 
-- The PDF report route answers 501 until the reports are added.
 - Uploaded originals are deleted when a scan finishes (success or failure), and a sweep removes any still stored after `UPLOAD_RETENTION_MINUTES`.

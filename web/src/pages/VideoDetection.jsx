@@ -1,5 +1,5 @@
 
-import { useEffect, useRef, useState } from "react";
+import { useRef, useState } from "react";
 import { Link } from "react-router";
 import {
   Video,
@@ -12,6 +12,7 @@ import {
   AlertCircle,
   CheckCircle2,
 } from "lucide-react";
+import usePreviewUrl from "../hooks/usePreviewUrl";
 
 function VideoDetection() {
   const [file, setFile] = useState(null);
@@ -21,13 +22,8 @@ function VideoDetection() {
   const [result, setResult] = useState(null);
   const inputRef = useRef(null);
 
-  useEffect(() => {
-    if (!file) return;
-
-    const url = URL.createObjectURL(file);
-
-    return () => URL.revokeObjectURL(url);
-  }, [file]);
+  // One preview URL per file, released when the file changes (no memory leak).
+  const videoUrl = usePreviewUrl(file);
 
   function handleFile(selectedFile) {
     setError("");
@@ -47,9 +43,9 @@ function VideoDetection() {
       return;
     }
 
-    if (selectedFile.size > 100 * 1024 * 1024) {
+    if (selectedFile.size > 50 * 1024 * 1024) {
       setFile(null);
-      setError("Video size must be less than 100 MB.");
+      setError("Video size must be 50 MB or less.");
       return;
     }
 
@@ -182,7 +178,11 @@ function VideoDetection() {
             Browse Videos
           </button>
 
+          <label htmlFor="video-file-input" className="sr-only">
+            Choose a video file
+          </label>
           <input
+            id="video-file-input"
             ref={inputRef}
             type="file"
             accept="video/mp4,video/webm,video/quicktime"
@@ -237,7 +237,7 @@ function VideoDetection() {
             <video
               controls
               className="max-h-80 w-full rounded-xl bg-black"
-              src={URL.createObjectURL(file)}
+              src={videoUrl ?? undefined}
             >
               Your browser does not support video playback.
             </video>
@@ -270,7 +270,9 @@ function VideoDetection() {
           </div>
         )}
 
-        {/* Demonstration Result */}
+        {/* Demonstration Result: announced by screen readers when it appears */}
+        <div aria-live="polite" aria-atomic="true">
+        {analyzing && <p className="sr-only">Analysing the video…</p>}
         {result && (
           <div className="mt-7 rounded-xl border border-amber-500/30 bg-amber-500/10 p-5">
 
@@ -299,6 +301,7 @@ function VideoDetection() {
             </div>
           </div>
         )}
+        </div>
 
         {/* Information Notice */}
         <div className="mt-6 flex items-start gap-3 rounded-xl border border-purple-500/20 bg-purple-500/10 p-4">

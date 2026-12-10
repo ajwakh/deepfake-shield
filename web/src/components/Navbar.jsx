@@ -29,9 +29,13 @@ function Navbar() {
 
         {/* Search */}
         <div className="hidden items-center gap-2 rounded-xl border border-zinc-700 bg-zinc-900 px-4 py-2.5 md:flex">
-          <Search size={17} className="text-zinc-400" />
+          <Search size={17} className="text-zinc-400" aria-hidden="true" />
+          <label htmlFor="navbar-search" className="sr-only">
+            Search
+          </label>
           <input
-            type="text"
+            id="navbar-search"
+            type="search"
             placeholder="Search..."
             className="w-36 bg-transparent text-sm text-white outline-none placeholder:text-zinc-500"
           />

@@ -1,7 +1,9 @@
 // web/src/pages/Admin.jsx
 // The admin dashboard shell: tabs for the four admin pages (in pages/admin/).
+import { Suspense } from "react";
 import { NavLink, Outlet } from "react-router";
 import { ShieldCheck } from "lucide-react";
+import PageLoading from "../components/PageLoading";
 
 const TABS = [
   { to: "/admin", text: "Statistics", end: true },
@@ -41,7 +43,10 @@ export default function Admin() {
         ))}
       </nav>
 
-      <Outlet />
+      {/* Each tab is a lazily loaded page, so switching tabs keeps the shell on screen. */}
+      <Suspense fallback={<PageLoading />}>
+        <Outlet />
+      </Suspense>
     </div>
   );
 }

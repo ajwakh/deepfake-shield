@@ -183,7 +183,11 @@ function AudioDetection() {
             Browse Audio
           </button>
 
+          <label htmlFor="audio-file-input" className="sr-only">
+            Choose an audio file
+          </label>
           <input
+            id="audio-file-input"
             ref={inputRef}
             type="file"
             accept="audio/mpeg,audio/wav,audio/mp4,audio/x-m4a,audio/aac,audio/ogg,audio/webm"
@@ -271,7 +275,9 @@ function AudioDetection() {
           </div>
         )}
 
-        {/* Demonstration Result */}
+        {/* Demonstration Result: announced by screen readers when it appears */}
+        <div aria-live="polite" aria-atomic="true">
+        {analyzing && <p className="sr-only">Analysing the audio…</p>}
         {result && (
           <div className="mt-7 rounded-xl border border-amber-500/30 bg-amber-500/10 p-5">
 
@@ -300,6 +306,7 @@ function AudioDetection() {
             </div>
           </div>
         )}
+        </div>
 
         {/* Information Notice */}
         <div className="mt-6 flex items-start gap-3 rounded-xl border border-orange-500/20 bg-orange-500/10 p-4">

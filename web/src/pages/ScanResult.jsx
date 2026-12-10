@@ -18,7 +18,7 @@ import FrameChart from "../components/FrameChart";
 import ScanBadge from "../components/ScanBadge";
 import useDownloadReport from "../hooks/useDownloadReport";
 import { useDeleteScan, useScan } from "../hooks/useScans";
-import { formatDateTime, formatScore } from "../lib/format";
+import { describeScanStatus, formatDateTime, formatScore } from "../lib/format";
 
 const TYPE_ICONS = { image: Image, video: Video };
 
@@ -94,6 +94,12 @@ export default function ScanResult() {
   return (
     <div className="mx-auto max-w-4xl">
       <BackLink />
+
+      {/* Always mounted, visually hidden: the page polls while a scan runs, and
+          screen readers announce each change of status and the final result. */}
+      <p aria-live="polite" aria-atomic="true" className="sr-only" data-testid="result-live-region">
+        {describeScanStatus(scan)}
+      </p>
 
       <div className="mb-8">
         <div className="mb-3 flex items-center gap-2 text-blue-400">

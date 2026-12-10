@@ -1,10 +1,14 @@
-
-import { Outlet } from "react-router";
+import { Suspense } from "react";
+import { Outlet, useLocation } from "react-router";
 import Sidebar from "./Sidebar";
 import Navbar from "./Navbar";
 import Footer from "./Footer";
+import ErrorBoundary from "./ErrorBoundary";
+import PageLoading from "./PageLoading";
 
 function Layout() {
+  const location = useLocation();
+
   return (
     <div className="flex min-h-screen bg-[#09090B] text-white">
 
@@ -17,9 +21,14 @@ function Layout() {
         {/* Top Navbar */}
         <Navbar />
 
-        {/* Page Content */}
+        {/* Page Content: a render error in one page keeps the navigation working,
+            and the boundary resets when the user moves to another page. */}
         <main className="flex-1 bg-[#09090B] p-6 text-white">
-          <Outlet />
+          <ErrorBoundary resetKey={location.pathname}>
+            <Suspense fallback={<PageLoading />}>
+              <Outlet />
+            </Suspense>
+          </ErrorBoundary>
         </main>
 
         {/* Footer */}

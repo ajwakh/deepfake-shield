@@ -1,5 +1,7 @@
 
+import { useContext } from "react";
 import { NavLink } from "react-router";
+import { AuthContext } from "./AuthProvider";
 import {
   ShieldCheck,
   LayoutDashboard,
@@ -10,6 +12,7 @@ import {
   Settings,
   UserRound,
   Activity,
+  Shield,
 } from "lucide-react";
 
 const menuItems = [
@@ -21,6 +24,12 @@ const menuItems = [
 ];
 
 function Sidebar() {
+  // Read the context directly (not useAuth) so the sidebar still renders on its own.
+  const auth = useContext(AuthContext);
+  const items = auth?.isAdmin
+    ? [...menuItems, { name: "Admin", path: "/admin", icon: Shield }]
+    : menuItems;
+
   return (
     <aside className="flex min-h-screen w-64 shrink-0 flex-col border-r border-zinc-800 bg-[#18181B] px-4 py-6 text-white">
 
@@ -41,7 +50,7 @@ function Sidebar() {
       </p>
 
       <nav className="flex flex-col gap-2">
-        {menuItems.map((item) => {
+        {items.map((item) => {
           const Icon = item.icon;
 
           return (

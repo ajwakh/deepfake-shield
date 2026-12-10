@@ -29,22 +29,26 @@ export default function ScanPage() {
         </button>
       )}
 
+      {/* Screen readers announce everything that appears in this region:
+          progress, errors and the final result. The region itself stays
+          mounted so the announcement is not missed. */}
+      <div aria-live="polite" aria-atomic="true" data-testid="scan-live-region">
       {state.status === "uploading" && (
-        <p role="status" className="mt-4">Uploading…</p>
+        <p className="mt-4">Uploading…</p>
       )}
 
       {state.status === "analysing" && (
-        <p role="status" className="mt-4">Analysing…</p>
+        <p className="mt-4">Analysing…</p>
       )}
 
       {state.status === "failed" && (
-        <p role="alert" className="mt-4 text-red-500">{state.error}</p>
+        <p className="mt-4 text-red-500">Scan failed: {state.error}</p>
       )}
 
       {state.status === "done" && state.result && (
-        <section className="mt-6 rounded border p-4">
+        <section className="mt-6 rounded border p-4" aria-label="Scan result">
           <h2 className="text-lg font-semibold">
-            {LABELS[state.result.label]}
+            Result: {LABELS[state.result.label]}
           </h2>
           <p className="mt-1">
             Score: {Math.round(state.result.score * 100)}%
@@ -61,6 +65,7 @@ export default function ScanPage() {
           </Link>
         </section>
       )}
+      </div>
     </main>
   );
 }

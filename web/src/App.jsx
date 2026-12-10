@@ -1,3 +1,4 @@
+import { lazy } from "react";
 import { BrowserRouter, Routes, Route } from "react-router";
 
 import Layout from "./components/Layout";
@@ -10,17 +11,19 @@ import AudioDetection from "./pages/AudioDetection";
 import History from "./pages/History";
 import Login from "./pages/Login";
 import Register from "./pages/Register";
-import Admin from "./pages/Admin";
-import AdminStats from "./pages/admin/AdminStats";
-import AdminUsers from "./pages/admin/AdminUsers";
-import AdminLogs from "./pages/admin/AdminLogs";
-import AdminModels from "./pages/admin/AdminModels";
 import ScanResult from "./pages/ScanResult";
 import NotFound from "./pages/NotFound";
 
-function App() {
+// Admin pages load lazily: only admins ever download this code, and it keeps
+// the first page load smaller for everyone else. <Suspense> lives in Layout.
+const Admin = lazy(() => import("./pages/Admin"));
+const AdminStats = lazy(() => import("./pages/admin/AdminStats"));
+const AdminUsers = lazy(() => import("./pages/admin/AdminUsers"));
+const AdminLogs = lazy(() => import("./pages/admin/AdminLogs"));
+const AdminModels = lazy(() => import("./pages/admin/AdminModels"));
+
+export function AppRoutes() {
   return (
-    <BrowserRouter>
       <Routes>
         <Route element={<Layout />}>
           {/* Public pages */}
@@ -51,6 +54,13 @@ function App() {
           <Route path="*" element={<NotFound />} />
         </Route>
       </Routes>
+  );
+}
+
+function App() {
+  return (
+    <BrowserRouter>
+      <AppRoutes />
     </BrowserRouter>
   );
 }
